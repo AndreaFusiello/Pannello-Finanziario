@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pannello Finanziario</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0F1417; --panel:#171F23; --panel-2:#1D262B;
+    --line:#2A353B; --line-soft:#212B30;
+    --text:#E7EDF0; --text-dim:#8CA0A8; --text-faint:#5A6B72;
+    --accent:#6FE7B7; --accent-dim:#3A6B58;
+    --amber:#F0A94E; --amber-dim:#6B5230;
+    --blue:#6FA8E7; --blue-dim:#385A78;
+    --danger:#E8607A; --danger-dim:#6B3742;
+    --mono:'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    --sans:'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:
+      linear-gradient(var(--line-soft) 1px, transparent 1px) 0 0/100% 28px,
+      linear-gradient(90deg, var(--line-soft) 1px, transparent 1px) 0 0/28px 100%,
+      var(--bg);
+    background-attachment:fixed; color:var(--text); font-family:var(--sans);
+    min-height:100vh; padding:16px;
+  }
+  .wrap{max-width:1020px; margin:0 auto;}
+
+  .header{background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:20px 22px; margin-bottom:14px; position:relative; overflow:hidden;}
+  .bracket{position:absolute; width:14px; height:14px; opacity:.6;}
+  .bracket.tl{top:6px; left:6px; border-top:2px solid var(--accent); border-left:2px solid var(--accent);}
+  .bracket.tr{top:6px; right:6px; border-top:2px solid var(--accent); border-right:2px solid var(--accent);}
+  .bracket.bl{bottom:6px; left:6px; border-bottom:2px solid var(--accent); border-left:2px solid var(--accent);}
+  .bracket.br{bottom:6px; right:6px; border-bottom:2px solid var(--accent); border-right:2px solid var(--accent);}
+  .eyebrow{font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--text-faint); margin-bottom:10px;}
+  .readout-row{display:flex; align-items:flex-end; gap:26px; flex-wrap:wrap;}
+  .readout-label{font-family:var(--mono); font-size:11px; color:var(--text-dim); letter-spacing:.08em;}
+  .readout-value{font-family:var(--mono); font-weight:600; font-size:38px; color:var(--accent); line-height:1; text-shadow:0 0 18px rgba(111,231,183,.25);}
+  .readout-value.neg{color:var(--danger); text-shadow:0 0 18px rgba(232,96,122,.25);}
+  .readout-sub{display:flex; gap:20px; flex-wrap:wrap;}
+  .readout-mini .val{font-family:var(--mono); font-size:16px; font-weight:600; color:var(--text);}
+  .readout-mini .val.amber{color:var(--amber);} .readout-mini .val.danger{color:var(--danger);} .readout-mini .val.blue{color:var(--blue);}
+  .readout-mini .lbl{font-family:var(--mono); font-size:10px; color:var(--text-faint); letter-spacing:.08em; text-transform:uppercase;}
+
+  .tabs{display:flex; flex-wrap:wrap; gap:2px; margin-bottom:14px; border:1px solid var(--line); border-radius:4px; overflow:hidden;}
+  .tab{flex:1 1 100px; text-align:center; padding:11px 6px; background:var(--panel); font-family:var(--mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-dim); cursor:pointer; border:none; border-right:1px solid var(--line);}
+  .tab:last-child{border-right:none;}
+  .tab:hover{color:var(--text);}
+  .tab.active{background:var(--panel-2); color:var(--accent);}
+
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:18px; margin-bottom:14px; display:none;}
+  .panel.active{display:block;}
+  .panel-title{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--text-dim); margin-bottom:14px; display:flex; align-items:center; gap:8px;}
+  .panel-title::before{content:''; width:6px; height:6px; background:var(--accent); border-radius:50%; box-shadow:0 0 6px var(--accent);}
+  .panel-title.amber::before{background:var(--amber); box-shadow:0 0 6px var(--amber);}
+  .panel-title.danger::before{background:var(--danger); box-shadow:0 0 6px var(--danger);}
+  .panel-title.blue::before{background:var(--blue); box-shadow:0 0 6px var(--blue);}
+  .subpanel{border-top:1px solid var(--line-soft); margin-top:20px; padding-top:18px;}
+  .subpanel:first-child{border-top:none; margin-top:0; padding-top:0;}
+  .subpanel{border-top:none; border-left:3px solid var(--line); padding-left:16px; padding-top:2px;}
+  .subpanel.accent{border-left-color:var(--accent);}
+  .subpanel.blue{border-left-color:var(--blue);}
+  .subpanel.amber{border-left-color:var(--amber);}
+  .subpanel.danger{border-left-color:var(--danger);}
+
+  .cards{display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:10px; margin-bottom:18px;}
+  .card{background:var(--panel-2); border:1px solid var(--line); border-radius:4px; padding:14px;}
+  .card .lbl{font-family:var(--mono); font-size:10px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.07em; margin-bottom:6px;}
+  .card .val{font-family:var(--mono); font-size:19px; font-weight:600; color:var(--text);}
+  .card .val.pos{color:var(--accent);} .card .val.neg{color:var(--danger);} .card .val.amber{color:var(--amber);}
+
+  .bar-row{margin-bottom:10px;}
+  .bar-head{display:flex; justify-content:space-between; font-family:var(--mono); font-size:12px; color:var(--text-dim); margin-bottom:4px;}
+  .bar-track{height:8px; background:var(--panel-2); border:1px solid var(--line); border-radius:2px; overflow:hidden;}
+  .bar-fill{height:100%; background:var(--accent); border-radius:2px;}
+  .bar-fill.amber{background:var(--amber);} .bar-fill.danger{background:var(--danger);} .bar-fill.blue{background:var(--blue);}
+
+  .form-row{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; align-items:flex-end;}
+  .field{display:flex; flex-direction:column; gap:5px; flex:1; min-width:110px;}
+  .field label{font-family:var(--mono); font-size:10px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.06em;}
+  .field input, .field select{background:var(--bg); border:1px solid var(--line); border-radius:3px; color:var(--text); padding:9px 10px; font-family:var(--sans); font-size:13px; outline:none;}
+  .field input:focus, .field select:focus{border-color:var(--accent);}
+  .checkbox-field{display:flex; align-items:center; gap:6px; padding-bottom:9px;}
+  .checkbox-field label{font-family:var(--mono); font-size:11px; color:var(--text-dim); text-transform:none; letter-spacing:0;}
+  .btn{background:var(--accent-dim); border:1px solid var(--accent); color:var(--accent); font-family:var(--mono); font-size:12px; letter-spacing:.06em; text-transform:uppercase; padding:10px 16px; border-radius:3px; cursor:pointer; white-space:nowrap;}
+  .btn:hover{background:var(--accent); color:#0F1417;}
+  .btn.blue{background:var(--blue-dim); border-color:var(--blue); color:var(--blue);}
+  .btn.blue:hover{background:var(--blue); color:#0F1417;}
+  .btn.danger{background:transparent; border-color:var(--danger-dim); color:var(--danger);}
+  .btn.danger:hover{background:var(--danger); color:#0F1417;}
+
+  table{width:100%; border-collapse:collapse; font-family:var(--mono); font-size:13px;}
+  th{text-align:left; padding:8px 10px; color:var(--text-faint); font-size:10px; text-transform:uppercase; letter-spacing:.06em; border-bottom:1px solid var(--line); font-weight:500;}
+  td{padding:9px 10px; border-bottom:1px solid var(--line-soft); color:var(--text);}
+  tr:last-child td{border-bottom:none;}
+  td.amount.pos{color:var(--accent);} td.amount.neg{color:var(--danger);}
+  .del-x{color:var(--text-faint); cursor:pointer; font-size:14px; padding:0 6px;}
+  .del-x:hover{color:var(--danger);}
+  .empty{color:var(--text-faint); font-family:var(--mono); font-size:11px; padding:20px 14px; text-align:center; border:1px dashed var(--line-soft); border-radius:4px; letter-spacing:.03em;}
+  @keyframes rowFlash{ from{ background:rgba(111,231,183,.22); } to{ background:transparent; } }
+  tr.flash{ animation: rowFlash 1.4s ease-out; }
+  .more-details{margin-bottom:14px;}
+  .more-details summary{font-family:var(--mono); font-size:11px; color:var(--text-dim); cursor:pointer; letter-spacing:.05em; text-transform:uppercase; padding:6px 0; list-style:none;}
+  .more-details summary::-webkit-details-marker{display:none;}
+  .more-details summary::before{content:'+ '; color:var(--accent);}
+  .more-details[open] summary::before{content:'\2212 ';}
+  .more-details summary:hover{color:var(--text);}
+  .note{font-family:var(--mono); font-size:11px; color:var(--text-faint); margin-top:10px; line-height:1.6;}
+  .pill{display:inline-block; font-family:var(--mono); font-size:10px; padding:2px 7px; border-radius:10px; border:1px solid var(--line); color:var(--text-dim); text-transform:uppercase; letter-spacing:.05em;}
+  .pill.ok{border-color:var(--accent); color:var(--accent);}
+  .pill.warn{border-color:var(--amber); color:var(--amber);}
+  .pill.bad{border-color:var(--danger); color:var(--danger);}
+  .subgrid{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  @media (max-width:700px){ .subgrid{grid-template-columns:1fr;} }
+  @media (max-width:600px){
+    .readout-value{font-size:28px;}
+    .form-row{flex-direction:column; align-items:stretch;}
+    .quick-row .field{min-width:0;}
+    body{padding:10px;}
+    .panel{padding:14px;}
+  }
+  #appRoot{display:none;}
+  #loginScreen{max-width:380px; margin:60px auto; background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:28px 24px; position:relative;}
+  #loginScreen .eyebrow{margin-bottom:18px;}
+  #loginScreen .field{margin-bottom:12px;}
+  #loginScreen .btn{width:100%; margin-top:6px;}
+  #loginScreen .btn.blue{margin-top:8px;}
+  #loginError{font-family:var(--mono); font-size:11px; color:var(--danger); margin-top:10px; min-height:14px;}
+  #logoutBar{display:flex; justify-content:flex-end; margin-bottom:8px;}
+  #logoutBtn{background:none; border:none; color:var(--text-faint); font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:.06em; cursor:pointer; padding:4px 8px;}
+  #logoutBtn:hover{color:var(--danger);}
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="eyebrow">Pannello Finanziario &mdash; accesso</div>
+  <div class="field"><label>Email</label><input type="email" id="auth_email" placeholder="tuo@email.it"></div>
+  <div class="field"><label>Password</label><input type="password" id="auth_pass" placeholder="minimo 6 caratteri"></div>
+  <button class="btn" onclick="doLogin()">Accedi</button>
+  <button class="btn blue" onclick="doRegister()">Crea account (prima volta)</button>
+  <div id="loginError"></div>
+</div>
+
+<div id="appRoot">
+<div class="wrap">
+  <div id="logoutBar"><button id="logoutBtn" onclick="doLogout()">Esci</button></div>
+
+  <div class="header">
+    <div class="bracket tl"></div><div class="bracket tr"></div>
+    <div class="bracket bl"></div><div class="bracket br"></div>
+    <div class="eyebrow">Pannello Finanziario &mdash; lettura patrimonio netto</div>
+    <div class="readout-row">
+      <div>
+        <div class="readout-label">PATRIMONIO NETTO</div>
+        <div class="readout-value" id="netWorth">&euro; 0</div>
+      </div>
+      <div class="readout-sub">
+        <div class="readout-mini"><span class="val" id="sumAttivo">&euro; 0</span><span class="lbl">Attivo</span></div>
+        <div class="readout-mini"><span class="val danger" id="sumPassivo">&euro; 0</span><span class="lbl">Passivo</span></div>
+        <div class="readout-mini"><span class="val amber" id="sumMonthExpense">&euro; 0</span><span class="lbl">Uscite mese</span></div>
+        <div class="readout-mini"><span class="val blue" id="pacStatus">&mdash;</span><span class="lbl">PAC mese</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="spese">Movimenti</button>
+    <button class="tab" data-tab="patrimonio">Patrimonio</button>
+    <button class="tab" data-tab="dashboard">Dashboard</button>
+    <button class="tab" data-tab="andamento">Andamento</button>
+  </div>
+
+  <!-- SPESE -->
+  <div class="panel active" id="tab-spese">
+    <div class="panel-title">Nuovo movimento (variabile, giorno per giorno)</div>
+    <div class="form-row quick-row">
+      <div class="field"><label>Tipo</label><select id="tx_type"><option value="spesa">Spesa</option><option value="entrata">Entrata</option></select></div>
+      <div class="field"><label>Categoria</label>
+        <select id="tx_cat">
+          <option>Casa</option><option>Bollette</option><option>Cibo</option><option>Trasporti</option>
+          <option>Svago</option><option>Salute</option><option>Lavoro</option><option>Stipendio</option><option>Altro</option>
+        </select>
+      </div>
+      <div class="field"><label>Importo (&euro;)</label><input type="number" step="0.01" id="tx_amount" placeholder="0.00"></div>
+      <button class="btn" onclick="addTransaction()">Aggiungi</button>
+    </div>
+    <details class="more-details">
+      <summary>Altri dettagli (data, tipo, metodo, nota)</summary>
+      <div class="form-row" style="margin-top:10px;">
+        <div class="field"><label>Data</label><input type="date" id="tx_date"></div>
+        <div class="field"><label>Metodo</label><select id="tx_method"><option value="carta">Carta/Conto</option><option value="contanti">Contanti</option></select></div>
+        <div class="field" style="flex:2;"><label>Nota</label><input type="text" id="tx_note" placeholder="opzionale"></div>
+      </div>
+    </details>
+    <div class="note">Per abbonamenti e rate fisse (mutuo, auto, Netflix...) non serve inserirli qui ogni mese: si registrano una volta sola nella scheda Patrimonio &rarr; Costi fissi ricorrenti.</div>
+
+    <div class="panel-title" style="margin-top:20px;">Movimenti recenti</div>
+    <table><thead><tr><th>Data</th><th>Tipo</th><th>Categoria</th><th>Metodo</th><th>Nota</th><th>Importo</th><th></th></tr></thead>
+      <tbody id="tx_table"></tbody>
+    </table>
+
+    <div class="panel-title" style="margin-top:20px;">Budget mensile per categoria</div>
+    <div class="form-row">
+      <div class="field"><label>Categoria</label>
+        <select id="bu_cat"><option>Casa</option><option>Bollette</option><option>Cibo</option><option>Trasporti</option><option>Svago</option><option>Salute</option><option>Altro</option></select>
+      </div>
+      <div class="field"><label>Limite mensile (&euro;)</label><input type="number" step="0.01" id="bu_limit" placeholder="0.00"></div>
+      <button class="btn" onclick="setBudget()">Imposta</button>
+    </div>
+    <div id="budgetBars"><div class="empty">Nessun budget impostato</div></div>
+  </div>
+
+  <!-- PATRIMONIO -->
+  <div class="panel" id="tab-patrimonio">
+
+    <div class="subpanel accent">
+      <div class="panel-title">Liquidit&agrave; (conti, contanti, beni)</div>
+      <div class="form-row">
+        <div class="field"><label>Nome</label><input type="text" id="as_name" placeholder="es. Conto corrente"></div>
+        <div class="field"><label>Tipo</label><select id="as_type"><option>Conto corrente</option><option>Contanti</option><option>Immobile</option><option>Veicolo</option><option>Altro bene</option></select></div>
+        <div class="field"><label>Valore (&euro;)</label><input type="number" step="0.01" id="as_value" placeholder="0.00"></div>
+        <button class="btn" onclick="addAsset()">Aggiungi</button>
+      </div>
+      <table><thead><tr><th>Nome</th><th>Tipo</th><th>Valore</th><th></th></tr></thead><tbody id="as_table"></tbody></table>
+    </div>
+
+    <div class="subpanel blue">
+      <div class="panel-title blue">Investimenti (broker, oro, crypto)</div>
+      <div class="form-row">
+        <div class="field"><label>Nome</label><input type="text" id="in_name" placeholder="es. ETF Mondo"></div>
+        <div class="field"><label>Tipo</label><select id="in_type"><option>ETF</option><option>Azioni</option><option>Fondo</option><option>Obbligazioni</option><option>Altro</option></select></div>
+        <div class="field"><label>Investito (&euro;)</label><input type="number" step="0.01" id="in_invested" placeholder="0.00"></div>
+        <div class="field"><label>Valore attuale (&euro;)</label><input type="number" step="0.01" id="in_current" placeholder="0.00"></div>
+        <div class="checkbox-field"><input type="checkbox" id="in_pac"><label for="in_pac">Fa parte del PAC</label></div>
+        <div class="field" id="in_pacAmountField" style="display:none;"><label>Quota mensile PAC (&euro;)</label><input type="number" step="0.01" id="in_pacAmount" placeholder="0.00"></div>
+        <button class="btn blue" onclick="addInvestment()">Aggiungi</button>
+      </div>
+      <table><thead><tr><th>Nome</th><th>Tipo</th><th>Investito</th><th>Attuale</th><th>Var.</th><th>PAC</th><th></th></tr></thead><tbody id="in_table"></tbody></table>
+
+      <div class="note" id="pacSummary" style="margin-top:14px;"></div>
+      <div class="form-row" style="margin-top:10px;">
+        <div class="field"><label>Data versamento PAC</label><input type="date" id="pac_date"></div>
+        <div class="field"><label>Importo versato (&euro;)</label><input type="number" step="0.01" id="pac_amount" placeholder="500.00"></div>
+        <button class="btn blue" onclick="addPacPayment()">Registra versamento</button>
+      </div>
+      <table><thead><tr><th>Data</th><th>Importo</th><th></th></tr></thead><tbody id="pac_table"></tbody></table>
+    </div>
+
+    <div class="subpanel amber">
+      <div class="panel-title amber">Oro fisico (grammi + prezzo pagato)</div>
+      <div class="form-row">
+        <div class="field"><label>Descrizione</label><input type="text" id="au_name" placeholder="es. Lingotto, Monete"></div>
+        <div class="field"><label>Grammi</label><input type="number" step="0.01" id="au_grams" placeholder="0.00"></div>
+        <div class="field"><label>Capitale investito (&euro;)</label><input type="number" step="0.01" id="au_invested" placeholder="0.00"></div>
+        <button class="btn" onclick="addGold()">Aggiungi</button>
+      </div>
+      <table><thead><tr><th>Descrizione</th><th>Grammi</th><th>Investito</th><th></th></tr></thead><tbody id="au_table"></tbody></table>
+      <div class="note">Il valore usato nel patrimonio netto \u00e8 il capitale investito (prezzo pagato), non il prezzo di mercato aggiornato del giorno.</div>
+    </div>
+
+    <div class="subpanel blue">
+      <div class="panel-title blue">Crypto (solo quantit&agrave;, niente valore in euro)</div>
+      <div class="form-row">
+        <div class="field"><label>Moneta</label><input type="text" id="cr_name" placeholder="es. Bitcoin, Ethereum"></div>
+        <div class="field"><label>Quantit&agrave; posseduta</label><input type="number" step="0.00000001" id="cr_qty" placeholder="0.00"></div>
+        <button class="btn blue" onclick="addCrypto()">Aggiungi</button>
+      </div>
+      <table><thead><tr><th>Moneta</th><th>Quantit&agrave;</th><th></th></tr></thead><tbody id="cr_table"></tbody></table>
+      <div class="note">Troppo volatili per inseguire il controvalore in euro ogni giorno: qui tieni solo traccia di quanto possiedi. Non entra nel calcolo del patrimonio netto.</div>
+    </div>
+
+    <div class="subpanel danger">
+      <div class="panel-title danger">Debiti (mutuo, finanziamenti &mdash; es. anche la rata auto)</div>
+      <div class="form-row">
+        <div class="field"><label>Nome</label><input type="text" id="li_name" placeholder="es. Mutuo casa, Finanziamento auto"></div>
+        <div class="field"><label>Tipo</label><select id="li_type"><option>Mutuo</option><option>Finanziamento</option><option>Altro debito</option></select></div>
+        <div class="field"><label>Residuo (&euro;)</label><input type="number" step="0.01" id="li_residuo" placeholder="0.00"></div>
+        <div class="field"><label>Rata mensile (&euro;)</label><input type="number" step="0.01" id="li_rata" placeholder="0.00"></div>
+        <button class="btn danger" onclick="addLiability()">Aggiungi</button>
+      </div>
+      <table><thead><tr><th>Nome</th><th>Tipo</th><th>Residuo</th><th>Rata/mese</th><th></th></tr></thead><tbody id="li_table"></tbody></table>
+    </div>
+
+    <div class="subpanel amber">
+      <div class="panel-title amber">Abbonamenti e altri costi fissi ricorrenti</div>
+      <div class="form-row">
+        <div class="field"><label>Nome</label><input type="text" id="su_name" placeholder="es. Netflix, Palestra"></div>
+        <div class="field"><label>Importo mensile (&euro;)</label><input type="number" step="0.01" id="su_amount" placeholder="0.00"></div>
+        <button class="btn" onclick="addSubscription()">Aggiungi</button>
+      </div>
+      <table><thead><tr><th>Nome</th><th>Importo/mese</th><th></th></tr></thead><tbody id="su_table"></tbody></table>
+      <div class="note">Rate e abbonamenti si sommano automaticamente ogni mese come costi fissi: registrali una volta sola, li rivedi o elimini da qui quando cambia qualcosa.</div>
+    </div>
+
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="panel" id="tab-dashboard">
+    <div class="panel-title">Sintesi</div>
+    <div class="cards">
+      <div class="card"><div class="lbl">Patrimonio netto</div><div class="val" id="d_netWorth">&euro; 0</div></div>
+      <div class="card"><div class="lbl">Spese variabili mese</div><div class="val amber" id="d_expVar">&euro; 0</div></div>
+      <div class="card"><div class="lbl">Costi fissi mese</div><div class="val amber" id="d_expFixed">&euro; 0</div></div>
+      <div class="card"><div class="lbl">Debiti residui</div><div class="val neg" id="d_debt">&euro; 0</div></div>
+    </div>
+
+    <div class="panel-title amber">Spese variabili per categoria (mese) &mdash; dove tagliare</div>
+    <div id="expenseBars"><div class="empty">Nessuna spesa variabile questo mese</div></div>
+
+    <div class="panel-title" style="margin-top:18px;">Contanti vs Carta (mese)</div>
+    <div id="methodBars"></div>
+
+    <div class="panel-title" style="margin-top:18px;">Costi fissi ricorrenti attivi</div>
+    <div id="fixedList"><div class="empty">Nessun costo fisso registrato</div></div>
+
+    <div class="subgrid" style="margin-top:18px;">
+      <div>
+        <div class="panel-title blue">Allocazione investimenti</div>
+        <div id="investBars"><div class="empty">Nessun investimento registrato</div></div>
+      </div>
+      <div>
+        <div class="panel-title blue">Ripartizione PAC (500&euro;/mese)</div>
+        <div id="pacBars"><div class="empty">Nessuno strumento collegato al PAC</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANDAMENTO -->
+  <div class="panel" id="tab-andamento">
+    <div class="panel-title">Spese totali mese su mese</div>
+    <div id="trendBars"><div class="empty">Non ci sono ancora abbastanza dati</div></div>
+    <div class="panel-title" style="margin-top:20px;">Patrimonio netto nel tempo</div>
+    <div id="netWorthTrend"><div class="empty">Verr&agrave; registrato uno snapshot automatico ogni mese in cui apri il pannello</div></div>
+  </div>
+
+</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAFZYxOJY8jm0RNJ9_irEliqD1_hAPLeWw",
+  authDomain: "pannello-finanziario.firebaseapp.com",
+  projectId: "pannello-finanziario",
+  storageBucket: "pannello-finanziario.firebasestorage.app",
+  messagingSenderId: "753803861498",
+  appId: "1:753803861498:web:ae1f15f7aa75c0b6be9843"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+let userDocRef = null;
+
+function doLogin(){
+  const email = document.getElementById('auth_email').value.trim();
+  const pass = document.getElementById('auth_pass').value;
+  document.getElementById('loginError').textContent = '';
+  auth.signInWithEmailAndPassword(email, pass).catch(err=>{
+    document.getElementById('loginError').textContent = traduciErroreAuth(err);
+  });
+}
+function doRegister(){
+  const email = document.getElementById('auth_email').value.trim();
+  const pass = document.getElementById('auth_pass').value;
+  document.getElementById('loginError').textContent = '';
+  auth.createUserWithEmailAndPassword(email, pass).catch(err=>{
+    document.getElementById('loginError').textContent = traduciErroreAuth(err);
+  });
+}
+function doLogout(){ auth.signOut(); }
+function traduciErroreAuth(err){
+  const map = {
+    'auth/invalid-email': 'Email non valida.',
+    'auth/missing-password': 'Inserisci una password.',
+    'auth/weak-password': 'Password troppo corta (minimo 6 caratteri).',
+    'auth/email-already-in-use': 'Esiste gi\u00e0 un account con questa email: usa Accedi.',
+    'auth/invalid-credential': 'Email o password errati.',
+    'auth/wrong-password': 'Email o password errati.',
+    'auth/user-not-found': 'Nessun account con questa email: usa Crea account.'
+  };
+  return map[err.code] || 'Errore: ' + err.message;
+}
+
+auth.onAuthStateChanged(user=>{
+  if(user){
+    userDocRef = db.collection('users').doc(user.uid);
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('appRoot').style.display = 'block';
+    loadAll();
+  } else {
+    userDocRef = null;
+    document.getElementById('loginScreen').style.display = 'block';
+    document.getElementById('appRoot').style.display = 'none';
+  }
+});
+</script>
+<script>
+let transactions=[], assets=[], investments=[], pacPayments=[], liabilities=[], subscriptions=[], cryptos=[], golds=[], budgets={}, netWorthHistory=[];
+
+const PAC_TARGET = 500;
+let lastAdded = null; // {type, id}
+function flashClass(type, id){ return (lastAdded && lastAdded.type===type && lastAdded.id===id) ? ' class="flash"' : ''; }
+function markAdded(type, id){ lastAdded = {type, id}; setTimeout(()=>{ if(lastAdded && lastAdded.type===type && lastAdded.id===id) lastAdded=null; }, 1500); }
+const eur = n => (n||0).toLocaleString('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const eur2 = n => (n||0).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+const today = () => new Date().toISOString().slice(0,10);
+const ym = () => today().slice(0,7);
+
+async function loadKey(key, fallback){
+  return fallback; // non usata piu'; i dati arrivano tutti insieme in loadAll
+}
+async function saveKey(key, val){
+  if(!userDocRef) return;
+  try{ await userDocRef.set({[key]: val}, {merge:true}); }
+  catch(e){ console.error('Errore salvataggio', key, e); }
+}
+
+async function loadAll(){
+  if(!userDocRef) return;
+  let data = {};
+  try{
+    const snap = await userDocRef.get();
+    data = snap.exists ? snap.data() : {};
+  }catch(e){ console.error('Errore caricamento dati', e); }
+  transactions = data.transactions || [];
+  assets = data.assets || [];
+  investments = data.investments || [];
+  pacPayments = data.pacPayments || [];
+  liabilities = data.liabilities || [];
+  subscriptions = data.subscriptions || [];
+  cryptos = data.cryptos || [];
+  golds = data.golds || [];
+  budgets = data.budgets || {};
+  netWorthHistory = data.netWorthHistory || [];
+  await maybeSnapshotNetWorth();
+  renderAll();
+}
+
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+document.getElementById('in_pac').addEventListener('change', e=>{
+  document.getElementById('in_pacAmountField').style.display = e.target.checked ? 'flex' : 'none';
+});
+
+document.getElementById('tx_cat').addEventListener('change', e=>{
+  const typeSelect = document.getElementById('tx_type');
+  if(e.target.value === 'Stipendio'){ typeSelect.value = 'entrata'; }
+  else if(typeSelect.value === 'entrata' && e.target.value !== 'Lavoro'){ typeSelect.value = 'spesa'; }
+});
+
+// ---- SPESE (variabili) ----
+async function addTransaction(){
+  const date = document.getElementById('tx_date').value || today();
+  const type = document.getElementById('tx_type').value;
+  const cat = document.getElementById('tx_cat').value;
+  const method = document.getElementById('tx_method').value;
+  const amount = parseFloat(document.getElementById('tx_amount').value);
+  const note = document.getElementById('tx_note').value.trim();
+  if(!amount || amount<=0){ alert('Inserisci un importo valido'); return; }
+  const newId = Date.now();
+  transactions.push({id:newId, date, type, cat, method, amount, note});
+  transactions.sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById('tx_amount').value=''; document.getElementById('tx_note').value='';
+  markAdded('tx', newId);
+  await saveKey('transactions', transactions);
+  renderAll();
+}
+async function deleteTransaction(id){ transactions = transactions.filter(t=>t.id!==id); await saveKey('transactions', transactions); renderAll(); }
+
+// ---- BUDGET ----
+async function setBudget(){
+  const cat = document.getElementById('bu_cat').value;
+  const limit = parseFloat(document.getElementById('bu_limit').value);
+  if(!limit || limit<=0){ alert('Inserisci un limite valido'); return; }
+  budgets[cat] = limit;
+  document.getElementById('bu_limit').value='';
+  await saveKey('budgets', budgets);
+  renderAll();
+}
+
+// ---- LIQUIDITA ----
+async function addAsset(){
+  const name = document.getElementById('as_name').value.trim();
+  const type = document.getElementById('as_type').value;
+  const value = parseFloat(document.getElementById('as_value').value);
+  if(!name || isNaN(value)){ alert('Compila nome e valore'); return; }
+  const newId = Date.now();
+  assets.push({id:newId, name, type, value});
+  document.getElementById('as_name').value=''; document.getElementById('as_value').value='';
+  markAdded('as', newId);
+  await saveKey('assets', assets);
+  renderAll();
+}
+async function deleteAsset(id){ assets = assets.filter(a=>a.id!==id); await saveKey('assets', assets); renderAll(); }
+
+// ---- INVESTIMENTI ----
+async function addInvestment(){
+  const name = document.getElementById('in_name').value.trim();
+  const type = document.getElementById('in_type').value;
+  const invested = parseFloat(document.getElementById('in_invested').value);
+  const current = parseFloat(document.getElementById('in_current').value);
+  const pac = document.getElementById('in_pac').checked;
+  const pacAmount = pac ? (parseFloat(document.getElementById('in_pacAmount').value)||0) : 0;
+  if(!name || isNaN(invested) || isNaN(current)){ alert('Compila nome, investito e attuale'); return; }
+  const newId = Date.now();
+  investments.push({id:newId, name, type, invested, current, pac, pacAmount});
+  document.getElementById('in_name').value=''; document.getElementById('in_invested').value=''; document.getElementById('in_current').value='';
+  document.getElementById('in_pac').checked=false; document.getElementById('in_pacAmount').value=''; document.getElementById('in_pacAmountField').style.display='none';
+  markAdded('in', newId);
+  await saveKey('investments', investments);
+  renderAll();
+}
+async function deleteInvestment(id){ investments = investments.filter(i=>i.id!==id); await saveKey('investments', investments); renderAll(); }
+
+async function addPacPayment(){
+  const date = document.getElementById('pac_date').value || today();
+  const amount = parseFloat(document.getElementById('pac_amount').value);
+  if(!amount || amount<=0){ alert('Inserisci un importo valido'); return; }
+  const newId = Date.now();
+  pacPayments.push({id:newId, date, amount});
+  pacPayments.sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById('pac_amount').value='';
+  markAdded('pac', newId);
+  await saveKey('pacPayments', pacPayments);
+  renderAll();
+}
+async function deletePacPayment(id){ pacPayments = pacPayments.filter(p=>p.id!==id); await saveKey('pacPayments', pacPayments); renderAll(); }
+
+// ---- ORO FISICO (grammi + capitale investito) ----
+async function addGold(){
+  const name = document.getElementById('au_name').value.trim();
+  const grams = parseFloat(document.getElementById('au_grams').value);
+  const invested = parseFloat(document.getElementById('au_invested').value);
+  if(!name || !grams || grams<=0 || isNaN(invested)){ alert('Compila descrizione, grammi e capitale investito'); return; }
+  const newId = Date.now();
+  golds.push({id:newId, name, grams, invested});
+  document.getElementById('au_name').value=''; document.getElementById('au_grams').value=''; document.getElementById('au_invested').value='';
+  markAdded('au', newId);
+  await saveKey('golds', golds);
+  renderAll();
+}
+async function deleteGold(id){ golds = golds.filter(g=>g.id!==id); await saveKey('golds', golds); renderAll(); }
+function renderGolds(){
+  const tbody = document.getElementById('au_table');
+  if(golds.length===0){ tbody.innerHTML='<tr><td colspan="4" class="empty">Nessuna voce registrata</td></tr>'; return; }
+  tbody.innerHTML = golds.map(g=>`
+    <tr${flashClass('au',g.id)}><td>${g.name}</td><td>${g.grams} g</td><td class="amount pos">${eur2(g.invested)}</td>
+    <td><span class="del-x" onclick="deleteGold(${g.id})">&times;</span></td></tr>`).join('');
+}
+
+// ---- CRYPTO (solo quantit\u00e0) ----
+async function addCrypto(){
+  const name = document.getElementById('cr_name').value.trim();
+  const qty = parseFloat(document.getElementById('cr_qty').value);
+  if(!name || !qty || qty<=0){ alert('Compila moneta e quantit\u00e0'); return; }
+  const newId = Date.now();
+  cryptos.push({id:newId, name, qty});
+  document.getElementById('cr_name').value=''; document.getElementById('cr_qty').value='';
+  markAdded('cr', newId);
+  await saveKey('cryptos', cryptos);
+  renderAll();
+}
+async function deleteCrypto(id){ cryptos = cryptos.filter(c=>c.id!==id); await saveKey('cryptos', cryptos); renderAll(); }
+function renderCryptos(){
+  const tbody = document.getElementById('cr_table');
+  if(cryptos.length===0){ tbody.innerHTML='<tr><td colspan="3" class="empty">Nessuna crypto registrata</td></tr>'; return; }
+  tbody.innerHTML = cryptos.map(c=>`
+    <tr${flashClass('cr',c.id)}><td>${c.name}</td><td>${c.qty}</td>
+    <td><span class="del-x" onclick="deleteCrypto(${c.id})">&times;</span></td></tr>`).join('');
+}
+
+// ---- DEBITI ----
+async function addLiability(){
+  const name = document.getElementById('li_name').value.trim();
+  const type = document.getElementById('li_type').value;
+  const residuo = parseFloat(document.getElementById('li_residuo').value);
+  const rata = parseFloat(document.getElementById('li_rata').value);
+  if(!name || isNaN(residuo) || isNaN(rata)){ alert('Compila tutti i campi'); return; }
+  const newId = Date.now();
+  liabilities.push({id:newId, name, type, residuo, rata});
+  document.getElementById('li_name').value=''; document.getElementById('li_residuo').value=''; document.getElementById('li_rata').value='';
+  markAdded('li', newId);
+  await saveKey('liabilities', liabilities);
+  renderAll();
+}
+async function deleteLiability(id){ liabilities = liabilities.filter(l=>l.id!==id); await saveKey('liabilities', liabilities); renderAll(); }
+
+// ---- ABBONAMENTI ----
+async function addSubscription(){
+  const name = document.getElementById('su_name').value.trim();
+  const amount = parseFloat(document.getElementById('su_amount').value);
+  if(!name || !amount || amount<=0){ alert('Compila nome e importo'); return; }
+  const newId = Date.now();
+  subscriptions.push({id:newId, name, amount});
+  document.getElementById('su_name').value=''; document.getElementById('su_amount').value='';
+  markAdded('su', newId);
+  await saveKey('subscriptions', subscriptions);
+  renderAll();
+}
+async function deleteSubscription(id){ subscriptions = subscriptions.filter(s=>s.id!==id); await saveKey('subscriptions', subscriptions); renderAll(); }
+
+// ---- snapshot patrimonio mensile ----
+async function maybeSnapshotNetWorth(){
+  const currentMonth = ym();
+  if(!netWorthHistory.find(h=>h.month===currentMonth)){
+    netWorthHistory.push({month: currentMonth, value: computeNetWorth()});
+    netWorthHistory.sort((a,b)=>a.month.localeCompare(b.month));
+    await saveKey('netWorthHistory', netWorthHistory);
+  }
+}
+function computeNetWorth(){
+  const liquidTotal = assets.reduce((s,a)=>s+a.value,0);
+  const investTotal = investments.reduce((s,i)=>s+i.current,0);
+  const goldTotal = golds.reduce((s,g)=>s+g.invested,0);
+  const debtTotal = liabilities.reduce((s,l)=>s+l.residuo,0);
+  return liquidTotal + investTotal + goldTotal - debtTotal;
+}
+function fixedCostsTotal(){
+  return liabilities.reduce((s,l)=>s+l.rata,0) + subscriptions.reduce((s,su)=>s+su.amount,0);
+}
+
+// ---- RENDER ----
+function renderAll(){
+  renderHeader(); renderTransactions(); renderBudgets(); renderAssets();
+  renderInvestments(); renderPac(); renderGolds(); renderCryptos(); renderLiabilities(); renderSubscriptions();
+  renderDashboard(); renderTrend();
+}
+
+function renderHeader(){
+  const liquidTotal = assets.reduce((s,a)=>s+a.value,0);
+  const investTotal = investments.reduce((s,i)=>s+i.current,0);
+  const goldTotal = golds.reduce((s,g)=>s+g.invested,0);
+  const debtTotal = liabilities.reduce((s,l)=>s+l.residuo,0);
+  const net = liquidTotal + investTotal + goldTotal - debtTotal;
+  const currentMonth = ym();
+  const varExp = transactions.filter(t=>t.type==='spesa' && t.date.slice(0,7)===currentMonth).reduce((s,t)=>s+t.amount,0);
+  const monthExp = varExp + fixedCostsTotal();
+  const pacThisMonth = pacPayments.filter(p=>p.date.slice(0,7)===currentMonth).reduce((s,p)=>s+p.amount,0);
+
+  document.getElementById('netWorth').textContent = eur2(net);
+  document.getElementById('netWorth').classList.toggle('neg', net<0);
+  document.getElementById('sumAttivo').textContent = eur(liquidTotal+investTotal+goldTotal);
+  document.getElementById('sumPassivo').textContent = eur(debtTotal);
+  document.getElementById('sumMonthExpense').textContent = eur(monthExp);
+  document.getElementById('pacStatus').textContent = eur(pacThisMonth) + ' / ' + eur(PAC_TARGET);
+}
+
+function renderTransactions(){
+  const tbody = document.getElementById('tx_table');
+  if(transactions.length===0){ tbody.innerHTML='<tr><td colspan="7" class="empty">Nessun movimento registrato</td></tr>'; return; }
+  tbody.innerHTML = transactions.map(t=>`
+    <tr${flashClass('tx',t.id)}>
+      <td>${t.date}</td><td>${t.type==='spesa'?'Spesa':'Entrata'}</td><td>${t.cat}</td>
+      <td>${t.method==='contanti'?'Contanti':'Carta'}</td><td>${t.note||'&mdash;'}</td>
+      <td class="amount ${t.type==='spesa'?'neg':'pos'}">${t.type==='spesa'?'-':'+'}${eur2(t.amount)}</td>
+      <td><span class="del-x" onclick="deleteTransaction(${t.id})">&times;</span></td>
+    </tr>`).join('');
+}
+
+function renderBudgets(){
+  const wrap = document.getElementById('budgetBars');
+  const cats = Object.keys(budgets);
+  if(cats.length===0){ wrap.innerHTML='<div class="empty">Nessun budget impostato</div>'; return; }
+  const currentMonth = ym();
+  wrap.innerHTML = cats.map(cat=>{
+    const spent = transactions.filter(t=>t.type==='spesa' && t.cat===cat && t.date.slice(0,7)===currentMonth).reduce((s,t)=>s+t.amount,0);
+    const limit = budgets[cat];
+    const pct = Math.min(100, (spent/limit*100));
+    const over = spent>limit;
+    return `<div class="bar-row">
+      <div class="bar-head"><span>${cat}</span><span>${eur2(spent)} / ${eur2(limit)} ${over?'<span class=\"pill bad\">superato</span>':''}</span></div>
+      <div class="bar-track"><div class="bar-fill ${over?'danger':(pct>80?'amber':'')}" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderAssets(){
+  const tbody = document.getElementById('as_table');
+  if(assets.length===0){ tbody.innerHTML='<tr><td colspan="4" class="empty">Nessuna voce registrata</td></tr>'; return; }
+  tbody.innerHTML = assets.map(a=>`
+    <tr${flashClass('as',a.id)}><td>${a.name}</td><td>${a.type}</td><td class="amount pos">${eur2(a.value)}</td>
+    <td><span class="del-x" onclick="deleteAsset(${a.id})">&times;</span></td></tr>`).join('');
+}
+
+function renderInvestments(){
+  const tbody = document.getElementById('in_table');
+  if(investments.length===0){ tbody.innerHTML='<tr><td colspan="7" class="empty">Nessuna posizione registrata</td></tr>'; return; }
+  tbody.innerHTML = investments.map(i=>{
+    const diff = i.current - i.invested;
+    const pct = i.invested>0 ? (diff/i.invested*100) : 0;
+    const cls = diff>=0?'pos':'neg'; const sign = diff>=0?'+':'';
+    return `<tr${flashClass('in',i.id)}>
+      <td>${i.name}</td><td>${i.type}</td><td>${eur2(i.invested)}</td><td>${eur2(i.current)}</td>
+      <td class="amount ${cls}">${sign}${pct.toFixed(1)}%</td>
+      <td>${i.pac?('<span class=\"pill ok\">'+eur2(i.pacAmount)+'/mese</span>'):'&mdash;'}</td>
+      <td><span class="del-x" onclick="deleteInvestment(${i.id})">&times;</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderPac(){
+  const linked = investments.filter(i=>i.pac);
+  const assigned = linked.reduce((s,i)=>s+i.pacAmount,0);
+  const summary = document.getElementById('pacSummary');
+  const diff = PAC_TARGET - assigned;
+  summary.innerHTML = linked.length===0
+    ? 'Nessuno strumento ancora collegato al PAC. Segna "Fa parte del PAC" su una posizione per assegnarle una quota mensile.'
+    : `Quote assegnate: ${eur2(assigned)} su ${eur2(PAC_TARGET)} target mensile. ${Math.abs(diff)<0.01 ? 'Ripartizione completa.' : (diff>0 ? eur2(diff)+' ancora da assegnare.' : eur2(-diff)+' oltre il target mensile.')}`;
+
+  const tbody = document.getElementById('pac_table');
+  tbody.innerHTML = pacPayments.length===0 ? '<tr><td colspan="3" class="empty">Nessun versamento registrato</td></tr>' :
+    pacPayments.map(p=>`<tr${flashClass('pac',p.id)}><td>${p.date}</td><td class="amount pos">${eur2(p.amount)}</td>
+      <td><span class="del-x" onclick="deletePacPayment(${p.id})">&times;</span></td></tr>`).join('');
+}
+
+function renderLiabilities(){
+  const tbody = document.getElementById('li_table');
+  if(liabilities.length===0){ tbody.innerHTML='<tr><td colspan="5" class="empty">Nessun debito registrato</td></tr>'; return; }
+  tbody.innerHTML = liabilities.map(l=>`
+    <tr${flashClass('li',l.id)}><td>${l.name}</td><td>${l.type}</td><td class="amount neg">${eur2(l.residuo)}</td><td class="amount neg">${eur2(l.rata)}</td>
+    <td><span class="del-x" onclick="deleteLiability(${l.id})">&times;</span></td></tr>`).join('');
+}
+
+function renderSubscriptions(){
+  const tbody = document.getElementById('su_table');
+  if(subscriptions.length===0){ tbody.innerHTML='<tr><td colspan="3" class="empty">Nessun abbonamento registrato</td></tr>'; return; }
+  tbody.innerHTML = subscriptions.map(s=>`
+    <tr${flashClass('su',s.id)}><td>${s.name}</td><td class="amount neg">${eur2(s.amount)}</td>
+    <td><span class="del-x" onclick="deleteSubscription(${s.id})">&times;</span></td></tr>`).join('');
+}
+
+function renderDashboard(){
+  const currentMonth = ym();
+  const liquidTotal = assets.reduce((s,a)=>s+a.value,0);
+  const investTotal = investments.reduce((s,i)=>s+i.current,0);
+  const goldTotal = golds.reduce((s,g)=>s+g.invested,0);
+  const debtTotal = liabilities.reduce((s,l)=>s+l.residuo,0);
+  const varExp = transactions.filter(t=>t.type==='spesa' && t.date.slice(0,7)===currentMonth).reduce((s,t)=>s+t.amount,0);
+  const fixedTotal = fixedCostsTotal();
+
+  document.getElementById('d_netWorth').textContent = eur(liquidTotal+investTotal+goldTotal-debtTotal);
+  document.getElementById('d_expVar').textContent = eur(varExp);
+  document.getElementById('d_expFixed').textContent = eur(fixedTotal);
+  document.getElementById('d_debt').textContent = eur(debtTotal);
+
+  // categorie spese variabili
+  const monthTx = transactions.filter(t=>t.type==='spesa' && t.date.slice(0,7)===currentMonth);
+  const byCat = {};
+  monthTx.forEach(t=>{ byCat[t.cat]=(byCat[t.cat]||0)+t.amount; });
+  const entries = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  const maxV = entries.length?entries[0][1]:0;
+  document.getElementById('expenseBars').innerHTML = entries.length===0 ? '<div class="empty">Nessuna spesa variabile questo mese</div>' :
+    entries.map(([cat,val])=>`<div class="bar-row"><div class="bar-head"><span>${cat}</span><span>${eur2(val)}</span></div>
+      <div class="bar-track"><div class="bar-fill amber" style="width:${maxV?(val/maxV*100):0}%"></div></div></div>`).join('');
+
+  // contanti vs carta
+  const byMethod = {contanti:0, carta:0};
+  monthTx.forEach(t=>{ byMethod[t.method] = (byMethod[t.method]||0) + t.amount; });
+  const methodTotal = byMethod.contanti + byMethod.carta;
+  document.getElementById('methodBars').innerHTML = methodTotal===0 ? '<div class="empty">Nessuna spesa questo mese</div>' : `
+    <div class="bar-row"><div class="bar-head"><span>Contanti</span><span>${eur2(byMethod.contanti)} &middot; ${(byMethod.contanti/methodTotal*100).toFixed(0)}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${byMethod.contanti/methodTotal*100}%"></div></div></div>
+    <div class="bar-row"><div class="bar-head"><span>Carta/Conto</span><span>${eur2(byMethod.carta)} &middot; ${(byMethod.carta/methodTotal*100).toFixed(0)}%</span></div>
+      <div class="bar-track"><div class="bar-fill blue" style="width:${byMethod.carta/methodTotal*100}%"></div></div></div>`;
+
+  // costi fissi
+  const fixedItems = [
+    ...liabilities.map(l=>({name:l.name+' (rata)', amount:l.rata})),
+    ...subscriptions.map(s=>({name:s.name, amount:s.amount}))
+  ];
+  document.getElementById('fixedList').innerHTML = fixedItems.length===0 ? '<div class="empty">Nessun costo fisso registrato</div>' :
+    fixedItems.map(f=>`<div class="bar-row"><div class="bar-head"><span>${f.name}</span><span>${eur2(f.amount)}/mese</span></div></div>`).join('');
+
+  // allocazione investimenti
+  const byType={};
+  investments.forEach(i=>{ byType[i.type]=(byType[i.type]||0)+i.current; });
+  document.getElementById('investBars').innerHTML = investments.length===0 ? '<div class="empty">Nessun investimento registrato</div>' :
+    Object.entries(byType).sort((a,b)=>b[1]-a[1]).map(([type,val])=>`
+      <div class="bar-row"><div class="bar-head"><span>${type}</span><span>${eur2(val)} &middot; ${investTotal?(val/investTotal*100).toFixed(0):0}%</span></div>
+      <div class="bar-track"><div class="bar-fill blue" style="width:${investTotal?(val/investTotal*100):0}%"></div></div></div>`).join('');
+
+  // ripartizione pac
+  const linked = investments.filter(i=>i.pac);
+  document.getElementById('pacBars').innerHTML = linked.length===0 ? '<div class="empty">Nessuno strumento collegato al PAC</div>' :
+    linked.map(i=>`<div class="bar-row"><div class="bar-head"><span>${i.name}</span><span>${eur2(i.pacAmount)}/mese</span></div>
+      <div class="bar-track"><div class="bar-fill blue" style="width:${(i.pacAmount/PAC_TARGET*100)}%"></div></div></div>`).join('');
+}
+
+function renderTrend(){
+  const byMonth = {};
+  transactions.filter(t=>t.type==='spesa').forEach(t=>{
+    const m=t.date.slice(0,7); byMonth[m]=(byMonth[m]||0)+t.amount;
+  });
+  const months = Object.keys(byMonth).sort().slice(-6);
+  const maxV = months.length ? Math.max(...months.map(m=>byMonth[m])) : 0;
+  document.getElementById('trendBars').innerHTML = months.length===0 ? '<div class="empty">Non ci sono ancora abbastanza dati</div>' :
+    months.map(m=>`<div class="bar-row"><div class="bar-head"><span>${m}</span><span>${eur2(byMonth[m])}</span></div>
+      <div class="bar-track"><div class="bar-fill amber" style="width:${maxV?(byMonth[m]/maxV*100):0}%"></div></div></div>`).join('');
+
+  const nwWrap = document.getElementById('netWorthTrend');
+  if(netWorthHistory.length===0){
+    nwWrap.innerHTML = '<div class="empty">Verrà registrato uno snapshot automatico ogni mese in cui apri il pannello</div>';
+  } else {
+    const vals = netWorthHistory.map(h=>h.value);
+    const maxAbs = Math.max(...vals.map(v=>Math.abs(v)), 1);
+    nwWrap.innerHTML = netWorthHistory.map(h=>`<div class="bar-row"><div class="bar-head"><span>${h.month}</span><span>${eur2(h.value)}</span></div>
+      <div class="bar-track"><div class="bar-fill ${h.value<0?'danger':''}" style="width:${Math.abs(h.value)/maxAbs*100}%"></div></div></div>`).join('');
+  }
+}
+
+document.getElementById('tx_date').value = today();
+document.getElementById('pac_date').value = today();
+</script>
+</body>
+</html>
